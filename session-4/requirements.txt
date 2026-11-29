@@ -5,3 +5,5 @@ openai>=1.50
 numpy>=1.26
 python-dotenv>=1.0
 pytest>=8.0
+streamlit>=1.40
+pypdf>=5.0

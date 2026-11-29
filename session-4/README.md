@@ -5,7 +5,7 @@ set (`eval/golden.json`). Each demo fixes a weakness the previous one exposed, a
 
 | # | Demo | Run | What it teaches |
 |---|------|-----|-----------------|
-| 1 | Naive RAG and chunking | `python -m demo1_naive_chunking.run "question"` / `--compare` | The whole pipeline in `naive_rag.py`; how fixed, overlapping, recursive and structure-aware chunking change what is found |
+| 1 | Naive RAG and chunking | `python -m demo1_naive_chunking.run "question"` / `--compare` | The whole pipeline in `naive_rag.py`; how fixed, overlapping, recursive and structure-aware chunking change what is found | (UI: `streamlit run demo1_naive_chunking/app.py` to upload your own .md/.txt/.pdf)
 | 2 | Vector vs keyword vs hybrid | `python -m demo2_hybrid_search.run "question" --mode hybrid` / `--compare` | Embeddings miss exact codes, keywords miss paraphrases; reciprocal rank fusion; metadata filters (`--type`, `--current-only`) |
 | 3 | Query rewriting and re-ranking | `python -m demo3_query_rerank.run "question" --strategy multiquery` / `--compare` | Multi-query, HyDE, and an LLM re-ranker over an over-fetched candidate pool |
 | 4 | Evaluation and grounded answers | `python -m demo4_eval_grounding.run --retrieval` / `--answers` | recall@k and MRR scoreboard, LLM judge for correctness and faithfulness, abstaining, and a prompt injection hidden in a document |
