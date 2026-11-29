@@ -1,0 +1,7 @@
+langgraph>=1.0
+langchain-core>=1.0
+langchain-openai>=1.0
+openai>=1.50
+numpy>=1.26
+python-dotenv>=1.0
+pytest>=8.0

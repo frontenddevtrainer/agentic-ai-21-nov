@@ -52,12 +52,15 @@ def build_graph(llm, checkpointer=None):
 
     g = StateGraph(State)
     g.add_node("triage", triage)
+
     # Sub-graphs share the parent's `messages` key, so they continue the same conversation.
     g.add_node("orders", react_subgraph(llm, ORDER_TOOLS, ORDERS))
     g.add_node("billing", react_subgraph(llm, BILLING_TOOLS, BILLING))
     g.add_node("escalation", react_subgraph(llm, ESCALATION_TOOLS, ESCALATION))
+
     g.add_edge(START, "triage")
     g.add_conditional_edges("triage", lambda s: s["route"], ["orders", "billing", "escalation"])
+    
     for n in ("orders", "billing", "escalation"):
         g.add_edge(n, END)
     return g.compile(checkpointer=checkpointer)
