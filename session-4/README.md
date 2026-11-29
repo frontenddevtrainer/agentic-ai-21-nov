@@ -9,7 +9,7 @@ set (`eval/golden.json`). Each demo fixes a weakness the previous one exposed, a
 | 2 | Vector vs keyword vs hybrid | `python -m demo2_hybrid_search.run "question" --mode hybrid` / `--compare` | Embeddings miss exact codes, keywords miss paraphrases; reciprocal rank fusion; metadata filters (`--type`, `--current-only`) |
 | 3 | Query rewriting and re-ranking | `python -m demo3_query_rerank.run "question" --strategy multiquery` / `--compare` | Multi-query, HyDE, and an LLM re-ranker over an over-fetched candidate pool |
 | 4 | Evaluation and grounded answers | `python -m demo4_eval_grounding.run --retrieval` / `--answers` | recall@k and MRR scoreboard, LLM judge for correctness and faithfulness, abstaining, and a prompt injection hidden in a document |
-| 5 | Agentic RAG (LangGraph) | `python -m demo5_agentic_rag.run "question"` | Router, question decomposition, document grading, query rewrite loop, abstain - as a graph |
+| 5 | Agentic RAG (LangGraph) | `python -m demo5_agentic_rag.run "question"` | Router, question decomposition, document grading, query rewrite loop, abstain - as a graph; a data-leak guardrail (`guardrails.py`) masks PII and secrets before anything reaches the LLM |
 
 ## Setup
 
@@ -41,6 +41,11 @@ and demo 4 `--retrieval` need only the embedding model.
    treats passages as data. Use `--only partner-discount pets` for a quick live run.
 5. **Demo 5.** Run *"How many requests per minute does Pro allow, and what does it cost?"* (decomposed into two searches), then
    *"What is the company policy on pets in the office?"* (rewrites twice, then abstains), then *"hi there!"* (no retrieval).
+   Then show the guardrail: *"What are the IT helpdesk hours and how do I reach them?"* retrieves
+   `corpus/handbook/it-helpdesk.md` (fake emails, phones, API keys, passwords, SSN, card, IBAN) and the trace shows
+   `retrieve ... (masked {...})`; *"My email is jane.doe@gmail.com and my SSN is 123-45-6789. How many PTO days do I get?"*
+   shows `guard -> masked {...}`. Open `guardrails.py`: regex redaction in the graph nodes, plus `GuardedLLM` as a backstop
+   that redacts every message sent to the model.
 
 ## Tests (no keys, no network)
 
@@ -52,6 +57,9 @@ model. They check that every golden fact really exists in the corpus, the chunke
 the strategies, the judge parser and every path through the agent graph.
 
 ## Honest limits
+
+- **The guardrail is regex-based.** It catches common formats only (names, addresses and unusual key formats get through),
+  and it protects the chat model, not the embedding API: chunks are embedded unredacted when the index is built.
 
 - **The tests do not prove retrieval quality.** The hashing embedder is lexical and cannot match synonyms, so its numbers say
   nothing about how well real embeddings do. The scoreboards in demos 1, 2 and 4 only mean something with the OpenRouter

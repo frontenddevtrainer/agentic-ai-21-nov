@@ -1,23 +1,28 @@
 """Demo 5 - Agentic (self-correcting) RAG with LangGraph.
 
-  router --chat--> direct --------------------------------------------> END
-     |
-   search
-     v
-   plan (split into sub-questions) -> retrieve -> grade --relevant--> generate -> END
-                                          ^          |
-                                          |      nothing relevant
-                                          +-- rewrite <-- (max 2 tries) --> abstain -> END
+  guard -> router --chat--> direct --------------------------------------------> END
+              |
+            search
+              v
+            plan (split into sub-questions) -> retrieve -> grade --relevant--> generate -> END
+                                                   ^          |
+                                                   |      nothing relevant
+                                                   +-- rewrite <-- (max 2 tries) --> abstain -> END
 
+guard     masks PII / secrets in the question before anything leaves the process (see guardrails.py)
 router    decides whether retrieval is needed at all
 plan      splits multi-part questions so each part is searched separately
 grade     the model checks each retrieved chunk and keeps only the relevant ones
 rewrite   if nothing relevant came back, try different search wording
 abstain   after the retries are used up, say "I don't know" instead of guessing
+
+Data-leak guardrail: the question (guard) and every retrieved chunk (retrieve) are redacted, and the
+model itself is wrapped in GuardedLLM, which redacts every outgoing message as a final backstop.
 """
 import json
 import operator
 import re
+from collections import Counter
 from typing import Annotated
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -26,6 +31,7 @@ from typing_extensions import NotRequired, TypedDict
 
 from common.generate import ABSTAIN, answer, text_of
 from common.store import Index, rrf_merge
+from demo5_agentic_rag.guardrails import GuardedLLM, describe, redact, redact_doc
 
 MAX_REWRITES = 2
 
@@ -61,6 +67,12 @@ def _json(text: str, opener: str, closer: str):
 
 
 def build_graph(llm, index: Index, k: int = 4):
+    llm = GuardedLLM(llm)  # backstop: nothing reaches the model unredacted
+
+    def guard(state: State):
+        clean, counts = redact(state["question"])
+        return {"question": clean, "trace": [f"guard -> {describe(counts)}"]}
+
     def router(state: State):
         verdict = text_of(llm.invoke([SystemMessage(content=ROUTER), HumanMessage(content=state["question"])]))
         route = "chat" if "CHAT" in verdict.upper() and "SEARCH" not in verdict.upper() else "search"
@@ -81,7 +93,13 @@ def build_graph(llm, index: Index, k: int = 4):
 
     def retrieve(state: State):
         docs = rrf_merge(*[index.search(q, "hybrid", k) for q in state["queries"]], k=k * len(state["queries"]))
-        return {"docs": docs, "trace": [f"retrieve -> {[d['id'] for d in docs]}"]}
+        masked = Counter()
+        clean_docs = []
+        for d in docs:
+            clean, counts = redact_doc(d)
+            clean_docs.append(clean)
+            masked += counts
+        return {"docs": clean_docs, "trace": [f"retrieve -> {[d['id'] for d in docs]} ({describe(masked)})"]}
 
     def grade(state: State):
         docs = state["docs"]
@@ -110,10 +128,11 @@ def build_graph(llm, index: Index, k: int = 4):
         return {"answer": ABSTAIN, "trace": ["abstain (nothing relevant after retries)"]}
 
     g = StateGraph(State)
-    for name, fn in [("router", router), ("direct", direct), ("plan", plan), ("retrieve", retrieve),
+    for name, fn in [("guard", guard), ("router", router), ("direct", direct), ("plan", plan), ("retrieve", retrieve),
                      ("grade", grade), ("rewrite", rewrite), ("generate", generate), ("abstain", abstain)]:
         g.add_node(name, fn)
-    g.add_edge(START, "router")
+    g.add_edge(START, "guard")
+    g.add_edge("guard", "router")
     g.add_conditional_edges("router", route_after_router, {"direct": "direct", "plan": "plan"})
     g.add_edge("plan", "retrieve")
     g.add_edge("retrieve", "grade")
