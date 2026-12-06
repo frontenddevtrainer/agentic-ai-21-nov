@@ -6,6 +6,7 @@ Pick who you are in the sidebar. The app mints a token for that person; the team
 so the same sentence gets different answers for a lobby visitor, an employee and the receptionist.
 """
 import sys
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,9 +16,10 @@ import streamlit as st  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
 from common import audit  # noqa: E402
-from demo3_receptionist import auth, data, server, team  # noqa: E402
+from demo3_receptionist import auth, data, observability, server, team  # noqa: E402
 
 load_dotenv(ROOT / ".env")
+observability.setup()  # Langfuse tracing when LANGFUSE_* keys are set (idempotent across Streamlit reruns)
 
 CAN_DO = {
     "visitor": ["Find who to see and where they sit", "See rooms and when they are free", "Check in for an expected visit"],
@@ -47,6 +49,7 @@ def ensure_server() -> str:
 
 def reset_chat() -> None:
     st.session_state.messages = []
+    st.session_state.pop("trace_session", None)
 
 
 def show_steps(steps: list[dict]) -> None:
@@ -99,7 +102,9 @@ with chat_tab:
         with st.chat_message("assistant"):
             try:
                 with st.spinner("The front desk team is on it..."):
-                    result = team.ask_sync(auth.issue_token(user), prompt, st.session_state.messages[:-1])
+                    st.session_state.setdefault("trace_session", uuid.uuid4().hex)
+                    result = team.ask_sync(auth.issue_token(user), prompt, st.session_state.messages[:-1],
+                                           user_id=user, role=role, session_id=st.session_state.trace_session)
                 st.markdown(result["answer"])
                 show_steps(result["steps"])
                 st.session_state.messages.append({"role": "assistant", "content": result["answer"], "steps": result["steps"]})

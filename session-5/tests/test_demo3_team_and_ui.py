@@ -87,8 +87,8 @@ def test_history_is_added_to_the_prompt():
 def stubbed(monkeypatch):
     calls = []
 
-    def fake_ask(token, message, history=None):
-        calls.append({"token": token, "message": message, "history": list(history or [])})
+    def fake_ask(token, message, history=None, **trace_ids):
+        calls.append({"token": token, "message": message, "history": list(history or []), **trace_ids})
         return {"answer": f"echo: {message}", "steps": [
             {"agent": "Room Booking", "tool": "book_room", "args": {"room_name": "Aurora"}, "result": "Permission denied", "denied": True}]}
 
@@ -114,6 +114,9 @@ def test_app_signs_in_as_a_persona_and_chats(stubbed):
 
     at.chat_input[0].set_value("And again").run()
     assert len(stubbed[-1]["history"]) == 2  # earlier turn is passed along
+    # Langfuse grouping: same person and conversation across turns
+    assert stubbed[-1]["user_id"] == "kiosk" and stubbed[-1]["role"] == "visitor"
+    assert stubbed[-1]["session_id"] == sent["session_id"]
 
 
 def test_switching_persona_changes_the_token_and_resets_the_chat(stubbed):
@@ -133,3 +136,15 @@ def test_app_shows_errors_instead_of_crashing(monkeypatch):
     at = AppTest.from_file(APP, default_timeout=30).run()
     at.chat_input[0].set_value("hi").run()
     assert not at.exception and any("no api key" in e.value for e in at.error)
+
+
+def test_usage_adds_up_the_lead_and_every_specialist():
+    """Agno's team-level metrics only cover the lead; specialists' LLM calls sit on their own runs (found by comparing with Langfuse)."""
+    def run(i, o, cost, members=()):
+        return SimpleNamespace(metrics=SimpleNamespace(input_tokens=i, output_tokens=o, total_tokens=i + o, cost=cost), member_responses=list(members))
+
+    nested = run(10, 1, 0.001)
+    usage = team.summarize_usage(run(100, 10, 0.01, [run(50, 5, 0.005, [nested]), run(20, 2, None)]))
+    assert usage["input_tokens"] == 180 and usage["output_tokens"] == 18 and usage["total_tokens"] == 198
+    assert usage["cost"] == pytest.approx(0.016)
+    assert team.summarize_usage(SimpleNamespace(metrics=None, member_responses=None))["cost"] is None

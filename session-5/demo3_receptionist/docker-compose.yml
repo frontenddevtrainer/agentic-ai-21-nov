@@ -1,6 +1,9 @@
 # Demo 3 as two services:  docker compose -f demo3_receptionist/docker-compose.yml up --build
 #   Streamlit UI  -> http://localhost:8502
 #   Office MCP    -> http://localhost:8001/mcp   (bearer token required)
+#   FastAPI       -> http://localhost:8000/docs
+#   React chat UI -> http://localhost:3000   (nginx; proxies /api to the FastAPI service)
+#   Langfuse      -> http://localhost:3100   (traces of every agent run; first: ./demo3_receptionist/docker/gen-langfuse-env.sh)
 # Reads OPENROUTER_API_KEY, MODEL_NAME and MCP_JWT_SECRET from session-5/.env (never baked into the images).
 
 name: helio-front-desk
@@ -25,9 +28,13 @@ services:
       context: ..
       dockerfile: demo3_receptionist/docker/Dockerfile.app
     image: helio/front-desk-app:latest
-    env_file: ../.env              # OPENROUTER_API_KEY, MODEL_NAME, and the same MCP_JWT_SECRET to mint tokens
+    env_file:
+      - ../.env                    # OPENROUTER_API_KEY, MODEL_NAME, and the same MCP_JWT_SECRET to mint tokens
+      - langfuse-client.env        # project API keys for sending traces to Langfuse
     environment:
       OFFICE_MCP_URL: http://mcp-server:8001/mcp   # service name on the compose network
+      LANGFUSE_HOST: http://langfuse-web:3000
+      OTEL_SERVICE_NAME: front-desk-streamlit
     ports:
       - "8502:8501"                # host 8502 so it doesn't clash with a local `streamlit run` on 8501
     volumes:
@@ -37,5 +44,158 @@ services:
         condition: service_healthy   # so the app finds the server instead of starting its own embedded one
     restart: unless-stopped
 
+  api:
+    build:
+      context: ..
+      dockerfile: demo3_receptionist/docker/Dockerfile.api
+    image: helio/front-desk-api:latest
+    env_file:
+      - ../.env                    # OPENROUTER_API_KEY, MODEL_NAME, and the same MCP_JWT_SECRET to mint/verify tokens
+      - langfuse-client.env        # project API keys for sending traces to Langfuse
+    environment:
+      OFFICE_MCP_URL: http://mcp-server:8001/mcp
+      LANGFUSE_HOST: http://langfuse-web:3000
+      OTEL_SERVICE_NAME: front-desk-api
+    ports:
+      - "8000:8000"                # FastAPI; docs at http://localhost:8000/docs
+    volumes:
+      - office-data:/app/data      # /desk and /audit read the DBs directly
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: web
+    image: helio/front-desk-web:latest
+    ports:
+      - "3000:80"                  # React chat UI
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------------------------------------
+  # Langfuse (LLM / agent monitoring), self-hosted.  UI -> http://localhost:3100
+  # First run: ./docker/gen-langfuse-env.sh  (creates langfuse.env + langfuse-client.env with fresh secrets).
+  # Only the web UI (3100) and MinIO media endpoint (9090) are published, both on localhost.
+  # ---------------------------------------------------------------------------------------------------------
+  langfuse-web:
+    image: docker.langfuse.com/langfuse/langfuse:4
+    env_file: langfuse.env
+    environment: &langfuse-env
+      NEXTAUTH_URL: http://localhost:3100
+      TELEMETRY_ENABLED: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090      # browsers fetch media from here
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+    ports:
+      - "127.0.0.1:3100:3000"      # 3000 is the React UI
+    depends_on: &langfuse-depends
+      langfuse-postgres:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+      langfuse-minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://$$HOSTNAME:3000/api/public/health"]  # Next.js binds $HOSTNAME (the container name), not loopback
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  langfuse-worker:
+    image: docker.langfuse.com/langfuse/langfuse-worker:4
+    env_file: langfuse.env
+    environment:
+      <<: *langfuse-env
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+    depends_on: *langfuse-depends
+    restart: unless-stopped
+
+  langfuse-postgres:
+    image: docker.io/postgres:17
+    env_file: langfuse.env
+    environment:
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - langfuse-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  langfuse-clickhouse:
+    image: docker.io/clickhouse/clickhouse-server:26.3.62.3
+    user: "101:101"
+    env_file: langfuse.env
+    environment:
+      CLICKHOUSE_DB: default
+    volumes:
+      - langfuse-clickhouse:/var/lib/clickhouse
+      - langfuse-clickhouse-logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  langfuse-redis:
+    image: docker.io/redis:7
+    env_file: langfuse.env
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$REDIS_AUTH" --maxmemory-policy noeviction']
+    volumes:
+      - langfuse-redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_AUTH" --no-auth-warning ping | grep -q PONG']
+      interval: 3s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  langfuse-minio:
+    image: cgr.dev/chainguard/minio
+    env_file: langfuse.env
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    ports:
+      - "127.0.0.1:9090:9000"
+    volumes:
+      - langfuse-minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 3s
+    restart: unless-stopped
+
 volumes:
   office-data:
+  langfuse-postgres:
+  langfuse-clickhouse:
+  langfuse-clickhouse-logs:
+  langfuse-redis:
+  langfuse-minio:

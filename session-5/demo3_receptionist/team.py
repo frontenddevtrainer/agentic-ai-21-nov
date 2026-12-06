@@ -18,6 +18,8 @@ from agno.models.openrouter import OpenRouter
 from agno.team import Team, TeamMode
 from agno.tools.mcp import MCPTools
 
+from demo3_receptionist import observability
+
 URL = os.environ.get("OFFICE_MCP_URL", "http://127.0.0.1:8001/mcp")
 
 SPECIALISTS = {
@@ -56,7 +58,9 @@ LEAD_INSTRUCTIONS = [
 
 
 def _model(model=None):
-    return model or OpenRouter(id=os.environ.get("MODEL_NAME", "anthropic/claude-sonnet-4.5"))
+    # max_tokens matters: OpenRouter reserves the cost of the full output allowance up front, and the default is the model's maximum.
+    return model or OpenRouter(id=os.environ.get("MODEL_NAME", "anthropic/claude-sonnet-4.5"),
+                               max_tokens=int(os.environ.get("MAX_TOKENS", "4096")))
 
 
 def _mcp(token: str, include: list[str]) -> MCPTools:
@@ -101,13 +105,37 @@ def summarize_run(run) -> list[dict]:
     return steps
 
 
-async def ask(token: str, message: str, history: list[dict] | None = None, model=None) -> dict:
+def summarize_usage(run) -> dict:
+    """Tokens and cost (USD, as billed by OpenRouter) for the whole request.
+
+    A team run's own `metrics` cover only the lead's LLM calls; each specialist's calls live on its own run in
+    `member_responses`, so every run in the tree has to be added up (checked against Langfuse and OpenRouter's key usage)."""
+    total = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "cost": None}
+
+    def add(r) -> None:
+        m = getattr(r, "metrics", None)
+        if m is not None:
+            for k in ("input_tokens", "output_tokens", "total_tokens"):
+                total[k] += int(getattr(m, k, 0) or 0)
+            c = getattr(m, "cost", None)
+            if c is not None:
+                total["cost"] = (total["cost"] or 0) + c
+        for member in getattr(r, "member_responses", None) or []:
+            add(member)
+
+    add(run)
+    return total
+
+
+async def ask(token: str, message: str, history: list[dict] | None = None, model=None, *,
+              user_id: str | None = None, role: str | None = None, session_id: str | None = None) -> dict:
     async with AsyncExitStack() as stack:
         team = await build(token, stack, model)
-        run = await team.arun(with_history(message, history))
+        with observability.attributes(user_id=user_id, session_id=session_id, role=role):
+            run = await team.arun(with_history(message, history))
         content = getattr(run, "content", None)
-        return {"answer": content if isinstance(content, str) else str(content), "steps": summarize_run(run)}
+        return {"answer": content if isinstance(content, str) else str(content), "steps": summarize_run(run), "usage": summarize_usage(run)}
 
 
-def ask_sync(token: str, message: str, history: list[dict] | None = None) -> dict:
-    return asyncio.run(ask(token, message, history))
+def ask_sync(token: str, message: str, history: list[dict] | None = None, **trace_ids) -> dict:
+    return asyncio.run(ask(token, message, history, **trace_ids))
