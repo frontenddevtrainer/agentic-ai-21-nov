@@ -1,0 +1,41 @@
+# Demo 3 as two services:  docker compose -f demo3_receptionist/docker-compose.yml up --build
+#   Streamlit UI  -> http://localhost:8502
+#   Office MCP    -> http://localhost:8001/mcp   (bearer token required)
+# Reads OPENROUTER_API_KEY, MODEL_NAME and MCP_JWT_SECRET from session-5/.env (never baked into the images).
+
+name: helio-front-desk
+
+services:
+  mcp-server:
+    build:
+      context: ..
+      dockerfile: demo3_receptionist/docker/Dockerfile.mcp
+    image: helio/office-mcp:latest
+    env_file: ../.env              # needs MCP_JWT_SECRET to verify tokens
+    environment:
+      OFFICE_MCP_PUBLIC_URL: http://localhost:8001
+    ports:
+      - "8001:8001"
+    volumes:
+      - office-data:/app/data
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ..
+      dockerfile: demo3_receptionist/docker/Dockerfile.app
+    image: helio/front-desk-app:latest
+    env_file: ../.env              # OPENROUTER_API_KEY, MODEL_NAME, and the same MCP_JWT_SECRET to mint tokens
+    environment:
+      OFFICE_MCP_URL: http://mcp-server:8001/mcp   # service name on the compose network
+    ports:
+      - "8502:8501"                # host 8502 so it doesn't clash with a local `streamlit run` on 8501
+    volumes:
+      - office-data:/app/data      # the receptionist's "Today's desk" and "Audit log" tabs read the DBs directly
+    depends_on:
+      mcp-server:
+        condition: service_healthy   # so the app finds the server instead of starting its own embedded one
+    restart: unless-stopped
+
+volumes:
+  office-data:

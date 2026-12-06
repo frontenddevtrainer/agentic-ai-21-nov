@@ -1,0 +1,5 @@
+# Office MCP server only (server.py + common/ + demo2_auth_roles/auth.py). Pinned to the versions tested in .venv.
+mcp==2.3.0
+PyJWT==2.15.1
+uvicorn==0.55.0
+httpx==0.29.0

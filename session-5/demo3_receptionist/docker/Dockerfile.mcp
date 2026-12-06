@@ -1,0 +1,22 @@
+# Office MCP server (demo 3). Build context: session-5/
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MCP_DATA_DIR=/app/data
+WORKDIR /app
+
+COPY demo3_receptionist/docker/requirements-mcp.txt /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements-mcp.txt
+
+COPY common/ common/
+COPY demo2_auth_roles/ demo2_auth_roles/
+COPY demo3_receptionist/ demo3_receptionist/
+
+RUN useradd --create-home --uid 1000 app && mkdir -p /app/data && chown app:app /app/data
+USER app
+
+EXPOSE 8001
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
+  CMD python -c "import httpx,sys; sys.exit(0 if httpx.post('http://127.0.0.1:8001/mcp', json={}, timeout=2).status_code in (200,400,401,405,406) else 1)"
+
+# Seed office.db once (so the app and server never race to create it), then serve on all interfaces.
+CMD ["sh", "-c", "python -c 'from demo3_receptionist import data; data.ensure_office()' && exec python -m demo3_receptionist.server --host 0.0.0.0 --port 8001"]

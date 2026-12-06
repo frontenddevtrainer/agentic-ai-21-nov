@@ -1,0 +1,7 @@
+# Streamlit app + Agno team. app.py also imports server.py, so the MCP packages are needed here too.
+-r requirements-mcp.txt
+agno==3.3.0
+fastmcp==4.2.7
+openai==3.65.0
+python-dotenv==1.2.4
+streamlit==1.68.0
