@@ -20,14 +20,14 @@ load_dotenv()
 URL = os.environ.get("MCP_DEMO1_URL", "http://127.0.0.1:8100/mcp")
 
 
-def mcp_tools_sales() -> MCPTools:
+def mcp_tools() -> MCPTools:
     return MCPTools(url=URL, transport="streamable-http", timeout_seconds=30)
 
 
 async def main(question: str) -> None:
-    async with mcp_tools_sales() as sales:
+    async with mcp_tools() as sales:
         agent = Agent(
-            model=OpenRouter(id=os.environ.get("MODEL_NAME", "anthropic/claude-sonnet-5.5")),
+            model=OpenRouter(id=os.environ.get("MODEL_NAME", "anthropic/claude-sonnet-4.5")),
             tools=[sales],
             instructions=["Answer from the database only and state which tool results you used."],
             markdown=True,

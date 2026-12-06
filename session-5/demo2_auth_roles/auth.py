@@ -30,7 +30,7 @@ PII_COLUMNS = frozenset({("customers", "email"), ("customers", "phone")})
 
 
 def _secret() -> str:
-    secret = os.environ.get("MCP_JWT_SECRET", "hkfhaslhfkhfkjhskfahkfgkahjewgrjkhrgqwjrhqfwghfeqwrfr")
+    secret = os.environ.get("MCP_JWT_SECRET", "")
     if len(secret) < 32:
         raise RuntimeError("Set MCP_JWT_SECRET (at least 32 characters) in .env - see .env.example.")
     return secret

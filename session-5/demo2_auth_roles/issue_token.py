@@ -8,7 +8,7 @@
 """
 import argparse
 
-from demo2.auth import SCOPES, USERS, issue_token
+from demo2_auth_roles.auth import SCOPES, USERS, issue_token
 
 
 def main() -> None:

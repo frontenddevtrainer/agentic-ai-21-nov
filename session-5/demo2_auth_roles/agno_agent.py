@@ -16,7 +16,7 @@ from agno.models.openrouter import OpenRouter
 from agno.tools.mcp import MCPTools
 from dotenv import load_dotenv
 
-from demo2.auth import USERS, issue_token
+from demo2_auth_roles.auth import USERS, issue_token
 
 load_dotenv()
 URL = os.environ.get("MCP_URL", "http://127.0.0.1:8000/mcp")

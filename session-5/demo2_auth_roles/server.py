@@ -23,7 +23,7 @@ from mcp.server.mcpserver import MCPServer
 
 from common import audit, db, tools
 from common.guard import caller, requires
-from demo2.auth import PII_COLUMNS, JwtVerifier
+from demo2_auth_roles.auth import PII_COLUMNS, JwtVerifier
 
 HOST, PORT = "127.0.0.1", 8000
 
