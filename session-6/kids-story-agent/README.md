@@ -35,6 +35,16 @@ docker run --rm --env-file .env --user "$(id -u):$(id -g)" -v "$PWD/out:/out" \
 ```bash
 docker run --rm --env-file .env --user "$(id -u):$(id -g)" -v "$PWD/out:/out" -p 127.0.0.1:8080:8080 kids-story-agent serve
 ```
+**Reading and feedback.** Every story (web or command line) is stored in SQLite, in `out/stories.db` (set `STORY_DB` to move it).
+A new story from the web page opens on its reading screen; <http://127.0.0.1:8080/library> is the bookshelf of all of them.
+Children read one page at a time, then pick a face (loved it to not for me) and can leave a nickname and a comment, which other
+readers see. Comments containing links, email addresses or phone numbers are refused, but nothing else is moderated, so a grown-up
+should look at them now and then. Story `.json` files already in `out/` are added to the bookshelf when the web page starts.
+
+**Improve an earlier story.** Type its name under "Improve an earlier story" (or run with `--previous "Its Name"`). The
+agent reads that story, its ratings and comments from the database through one read-only tool, then writes a new version.
+The comments are sent to your OpenRouter model (nicknames are not).
+
 **With docker compose:**
 ```bash
 docker compose up --build                                          # web page
@@ -57,7 +67,10 @@ Options: `--age 2-12` (default 5), `--pages 4-10` (default 6), `--out DIR` (defa
 | Schema | `app/story_agent/schema.py` | Checks every field's type and size; error messages are written so the model can fix them |
 | SVG cleaner | `app/story_agent/svg.py` | Keeps only allow-listed shapes and attributes from the model's drawing; anything unsafe is dropped |
 | Renderer | `app/story_agent/render.py` | Escapes every string, inlines the CSS, adds a strict Content-Security-Policy, draws a palette-based face when a portrait is missing or unsafe |
-| Web + CLI | `server.py`, `__main__.py` | The form, `POST /story`, `/healthz`, request limits |
+| Storage | `app/story_agent/db.py` | SQLite tables for stories and feedback |
+| Feedback tool | `app/story_agent/feedback_mcp.py` | Local MCP server: the agent reads the one chosen story and its feedback |
+| Reading screens | `app/story_agent/reader.py` | Bookshelf, page-by-page reader, faces and comments (no JavaScript) |
+| Web + CLI | `server.py`, `__main__.py` | The form, `POST /story`, `/library`, `/read/<id>`, `/healthz`, request limits |
 
 **Why JSON and a renderer instead of letting the agent write HTML?** The model is good at ideas and bad at consistent, safe markup.
 Asking for a small JSON file keeps the design and the page layout identical every time, lets us reject and retry bad output, and means
@@ -66,6 +79,7 @@ nothing the model (or a mischievous topic) says can become a script on the page.
 **Safety layers** (the topic comes from a stranger, and the readers are children):
 1. The prompt treats the topic as plain subject matter, tells the author to ignore instructions inside it, and sets age-appropriate content rules.
 2. The agent can only `write` inside its own throw-away folder: no shell, no web, no reading other files, no writing elsewhere.
+   When improving a story it can also read that one story and its comments, which it is told to treat as opinions only.
 3. The output is validated and size-limited, SVG is rebuilt from an allow-list, all text is HTML-escaped, and the page carries `Content-Security-Policy: default-src 'none'`.
 4. The container runs as a non-root user with all capabilities dropped, and the web page is bound to localhost.
 

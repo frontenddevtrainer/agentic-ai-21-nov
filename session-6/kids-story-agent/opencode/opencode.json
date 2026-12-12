@@ -13,13 +13,16 @@
       "models": { "story": { "id": "{env:STORY_MODEL}", "name": "Story model" } }
     }
   },
+  "mcp": {
+    "stories": { "type": "local", "command": ["python3", "-I", "{env:STORY_MCP_SCRIPT}"], "enabled": true }
+  },
   "agent": {
     "storyteller": {
       "description": "Writes a children's story and character designs as story.json",
       "mode": "primary",
       "prompt": "{file:./storyteller.md}",
       "temperature": 0.8,
-      "tools": { "bash": false, "edit": false, "patch": false, "webfetch": false, "task": false, "read": false, "glob": false, "grep": false, "list": false, "todowrite": false, "todoread": false, "write": true }
+      "tools": { "bash": false, "edit": false, "patch": false, "webfetch": false, "task": false, "read": false, "glob": false, "grep": false, "list": false, "todowrite": false, "todoread": false, "write": true, "stories_read_previous_story": true }
     }
   },
   "permission": { "bash": "deny", "edit": "allow", "webfetch": "deny", "external_directory": "deny" }
