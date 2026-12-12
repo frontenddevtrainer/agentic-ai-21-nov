@@ -1,0 +1,26 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openrouter/story",
+  "small_model": "openrouter/story",
+  "default_agent": "storyteller",
+  "autoupdate": false,
+  "share": "disabled",
+  "provider": {
+    "openrouter": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "OpenRouter",
+      "options": { "baseURL": "{env:OPENROUTER_BASE_URL}", "apiKey": "{env:OPENROUTER_API_KEY}" },
+      "models": { "story": { "id": "{env:STORY_MODEL}", "name": "Story model" } }
+    }
+  },
+  "agent": {
+    "storyteller": {
+      "description": "Writes a children's story and character designs as story.json",
+      "mode": "primary",
+      "prompt": "{file:./storyteller.md}",
+      "temperature": 0.8,
+      "tools": { "bash": false, "edit": false, "patch": false, "webfetch": false, "task": false, "read": false, "glob": false, "grep": false, "list": false, "todowrite": false, "todoread": false, "write": true }
+    }
+  },
+  "permission": { "bash": "deny", "edit": "allow", "webfetch": "deny", "external_directory": "deny" }
+}

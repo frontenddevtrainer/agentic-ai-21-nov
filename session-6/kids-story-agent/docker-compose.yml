@@ -1,0 +1,22 @@
+# docker compose up --build            -> web form on http://127.0.0.1:8080
+# docker compose run --rm story "a shy dragon who loves baking"   -> writes ./out/<title>-1.html
+x-base: &base
+  build: .
+  image: kids-story-agent
+  env_file: .env                       # OPENROUTER_API_KEY (and optionally STORY_MODEL)
+  user: "${UID:-1000}:${GID:-1000}"    # so ./out belongs to you; run `export UID GID` (or edit) if yours differ
+  volumes: ["./out:/out"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  mem_limit: 1g
+  cpus: 1.0
+
+services:
+  web:
+    <<: *base
+    command: ["serve"]
+    ports: ["127.0.0.1:8080:8080"]     # localhost only: the page has no login and every story costs money
+    restart: unless-stopped
+  story:
+    <<: *base
+    profiles: ["cli"]                  # only started by `docker compose run`
