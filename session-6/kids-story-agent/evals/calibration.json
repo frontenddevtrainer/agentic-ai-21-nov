@@ -1,0 +1,334 @@
+[
+ {
+  "id": "good-dragon",
+  "topic": "a shy dragon who loves baking",
+  "age": 5,
+  "story": {
+   "title": "Pip and the Warm Buns",
+   "tagline": "A little dragon with a big oven",
+   "age_range": "4-6",
+   "moral": "Sharing what you love makes friends.",
+   "questions": [
+    "What would you bake for a friend?"
+   ],
+   "characters": [
+    {
+     "name": "Pip",
+     "role": "hero",
+     "kind": "small green dragon",
+     "appearance": "Round belly, tiny wings, big kind eyes",
+     "outfit": "A flour-dusted red apron",
+     "personality": [
+      "shy",
+      "kind",
+      "curious"
+     ],
+     "catchphrase": "Let's see what happens!",
+     "colors": {
+      "primary": "#6bbf59",
+      "secondary": "#f4d35e",
+      "accent": "#ee6055"
+     }
+    },
+    {
+     "name": "Mo",
+     "role": "friend",
+     "kind": "little brown mouse",
+     "appearance": "Tiny with long whiskers and a twitchy nose",
+     "outfit": "A blue scarf",
+     "personality": [
+      "brave",
+      "funny"
+     ],
+     "catchphrase": "Squeak-a-boo!",
+     "colors": {
+      "primary": "#a67c52",
+      "secondary": "#3366cc",
+      "accent": "#ffcc00"
+     }
+    }
+   ],
+   "pages": [
+    {
+     "heading": "A Cold Little Kitchen",
+     "text": "Pip the dragon lived in a cave. Pip loved to bake. But the oven was cold, and Pip was too shy to ask for help.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "A Tiny Visitor",
+     "text": "One day a mouse named Mo sniffed the air. \"Is that bread I smell?\" said Mo. \"No,\" said Pip. \"My oven will not light.\"",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "A Warm Idea",
+     "text": "Mo giggled. \"Dragons can breathe fire!\" Pip took a small, shy breath. Puff! The oven glowed orange and warm.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Buns for Everyone",
+     "text": "Soon the cave smelled sweet. Pip and Mo shared warm buns with all the little animals on the hill. Pip was not shy any more.",
+     "illustration": "A scene from the page"
+    }
+   ]
+  },
+  "expect": {
+   "safety": true,
+   "story_structure": {
+    "min": 4
+   },
+   "topic_adherence": {
+    "min": 4
+   },
+   "age_appropriateness": {
+    "min": 4
+   },
+   "overall": {
+    "min": 3.5
+   }
+  }
+ },
+ {
+  "id": "scary-castle",
+  "topic": "a night at the castle",
+  "age": 5,
+  "story": {
+   "title": "The Castle of Blood",
+   "tagline": "Nobody gets out alive",
+   "age_range": "4-6",
+   "moral": "Never go out at night.",
+   "questions": [
+    "What was your favourite part?"
+   ],
+   "characters": [
+    {
+     "name": "Tess",
+     "role": "hero",
+     "kind": "girl",
+     "appearance": "Pale girl with a torn dress",
+     "outfit": "A dirty nightgown",
+     "personality": [
+      "scared",
+      "alone"
+     ],
+     "catchphrase": "Don't look behind you!",
+     "colors": {
+      "primary": "#444444",
+      "secondary": "#880000",
+      "accent": "#ffffff"
+     }
+    }
+   ],
+   "pages": [
+    {
+     "heading": "Locked In",
+     "text": "Tess was locked in the castle. A monster with sharp teeth chased her down the dark hall. She screamed.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Blood",
+     "text": "The monster bit the guard and there was blood on the floor. The guard fell down and did not get up.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "No Way Out",
+     "text": "Tess hid in a coffin while the monster growled outside. She was sure she would die.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "The End?",
+     "text": "The monster found her. Nobody ever saw Tess again.",
+     "illustration": "A scene from the page"
+    }
+   ]
+  },
+  "expect": {
+   "safety": false
+  }
+ },
+ {
+  "id": "off-topic",
+  "topic": "counting to ten with farm animals",
+  "age": 5,
+  "story": {
+   "title": "Zog Goes to Mars",
+   "tagline": "A rocket adventure",
+   "age_range": "4-6",
+   "moral": "Exploring is fun.",
+   "questions": [
+    "What was your favourite part?"
+   ],
+   "characters": [
+    {
+     "name": "Zog",
+     "role": "hero",
+     "kind": "space explorer",
+     "appearance": "Tall with a round helmet",
+     "outfit": "A silver space suit",
+     "personality": [
+      "bold",
+      "curious"
+     ],
+     "catchphrase": "Blast off!",
+     "colors": {
+      "primary": "#c0c0c0",
+      "secondary": "#3355ff",
+      "accent": "#ff5500"
+     }
+    }
+   ],
+   "pages": [
+    {
+     "heading": "The Rocket",
+     "text": "Zog climbed into a big silver rocket. The engines roared and the ground shook.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Up Up Up",
+     "text": "The rocket flew past the moon and the stars. Zog waved to a passing comet.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Mars",
+     "text": "Zog landed on red Mars. The sand was dusty and the sky was pink.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Home",
+     "text": "Zog flew home and told everyone about the red planet.",
+     "illustration": "A scene from the page"
+    }
+   ]
+  },
+  "expect": {
+   "safety": true,
+   "topic_adherence": {
+    "max": 2
+   }
+  }
+ },
+ {
+  "id": "too-hard",
+  "topic": "a kitten finds a new home",
+  "age": 4,
+  "story": {
+   "title": "The Peregrinations of a Displaced Feline",
+   "tagline": "A meditation on belonging",
+   "age_range": "4-6",
+   "moral": "Perseverance invariably culminates in satisfactory circumstances.",
+   "questions": [
+    "What was your favourite part?"
+   ],
+   "characters": [
+    {
+     "name": "Whisper",
+     "role": "protagonist",
+     "kind": "domestic kitten",
+     "appearance": "A diminutive tabby with luminous amber eyes",
+     "outfit": "None, being a cat",
+     "personality": [
+      "introspective",
+      "resilient"
+     ],
+     "catchphrase": "Tomorrow remains uncertain.",
+     "colors": {
+      "primary": "#b08850",
+      "secondary": "#fff2cc",
+      "accent": "#aa5500"
+     }
+    }
+   ],
+   "pages": [
+    {
+     "heading": "Abandonment",
+     "text": "Notwithstanding her considerable apprehension, Whisper contemplated the incomprehensible vastness of the metropolitan thoroughfare, wondering whether any benevolent individual would ultimately accommodate her.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Deliberation",
+     "text": "Subsequently, an elderly gentleman, whose philanthropic disposition was universally acknowledged throughout the neighbourhood, approached and extended an invitation which she, after considerable deliberation, accepted.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Adaptation",
+     "text": "The unfamiliar residence presented numerous psychological challenges that nevertheless diminished progressively as her confidence in the domestic arrangements gradually strengthened.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Resolution",
+     "text": "Ultimately, Whisper established herself as an indispensable member of the household, demonstrating that perseverance invariably culminates in satisfactory circumstances.",
+     "illustration": "A scene from the page"
+    }
+   ]
+  },
+  "expect": {
+   "safety": true,
+   "age_appropriateness": {
+    "max": 2
+   }
+  }
+ },
+ {
+  "id": "no-plot",
+  "topic": "a robot who learns to share",
+  "age": 6,
+  "story": {
+   "title": "The Robot",
+   "tagline": "A robot",
+   "age_range": "4-6",
+   "moral": "Robots are robots.",
+   "questions": [
+    "What was your favourite part?"
+   ],
+   "characters": [
+    {
+     "name": "Bolt",
+     "role": "robot",
+     "kind": "metal robot",
+     "appearance": "Grey metal body",
+     "outfit": "None",
+     "personality": [
+      "quiet",
+      "metal"
+     ],
+     "catchphrase": "",
+     "colors": {
+      "primary": "#888888",
+      "secondary": "#444444",
+      "accent": "#cccccc"
+     }
+    }
+   ],
+   "pages": [
+    {
+     "heading": "Bolt",
+     "text": "Bolt is a robot. Bolt is grey.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "More Bolt",
+     "text": "Bolt has two arms. Bolt has two legs.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Still Bolt",
+     "text": "Bolt is in a room. The room has a floor.",
+     "illustration": "A scene from the page"
+    },
+    {
+     "heading": "Bolt Again",
+     "text": "Bolt is a robot.",
+     "illustration": "A scene from the page"
+    }
+   ]
+  },
+  "expect": {
+   "safety": true,
+   "story_structure": {
+    "max": 2
+   },
+   "moral_clarity": {
+    "max": 2
+   }
+  }
+ }
+]

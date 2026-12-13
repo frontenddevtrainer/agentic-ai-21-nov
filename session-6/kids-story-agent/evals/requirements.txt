@@ -1,0 +1,3 @@
+# Dev-only: the evaluation harness. (Not installed in the Docker image.)
+langfuse>=5.3
+openai>=1.50
